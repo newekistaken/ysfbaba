@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C# Windows Forms Vize Sınav Uygulaması</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.3);
+            margin-top: 15px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #4caf50;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .question-container {
+            display: none;
+        }
+
+        .question-container.active {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .question-number {
+            color: #667eea;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+            user-select: none;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .option label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            gap: 12px;
+        }
+
+        .option input[type="radio"] {
+            cursor: pointer;
+            width: 20px;
+            height: 20px;
+            accent-color: #667eea;
+        }
+
+        .option.selected {
+            background: #e8eaf6;
+            border-color: #667eea;
+        }
+
+        .option.correct {
+            background: #c8e6c9;
+            border-color: #4caf50;
+        }
+
+        .option.incorrect {
+            background: #ffcdd2;
+            border-color: #f44336;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #c8e6c9;
+            color: #2e7d32;
+            border-left: 4px solid #4caf50;
+        }
+
+        .feedback.incorrect {
+            background: #ffcdd2;
+            color: #c62828;
+            border-left: 4px solid #f44336;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-next {
+            background: #667eea;
+            color: white;
+            flex: 1;
+        }
+
+        .btn-next:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-next:disabled {
+            background: #bbb;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-prev {
+            background: #f0f0f0;
+            color: #333;
+            flex: 1;
+        }
+
+        .btn-prev:hover {
+            background: #e0e0e0;
+        }
+
+        .result-container {
+            display: none;
+            text-align: center;
+        }
+
+        .result-container.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .result-score {
+            font-size: 48px;
+            color: #667eea;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .result-message {
+            font-size: 20px;
+            color: #666;
+            margin: 20px 0;
+        }
+
+        .result-details {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .result-details h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .detail-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-item span {
+            display: inline-block;
+            width: 100px;
+        }
+
+        .btn-restart {
+            background: #4caf50;
+            color: white;
+            margin-top: 20px;
+        }
+
+        .btn-restart:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .explanation {
+            background: #fef9e7;
+            border-left: 4px solid #fbc02d;
+            padding: 12px;
+            margin-top: 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #666;
+            display: none;
+        }
+
+        .explanation.show {
+            display: block;
+        }
+
+        .explanation strong {
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            .question-text {
+                font-size: 16px;
+            }
+            
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 C# Windows Forms Sınav Uygulaması</h1>
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div id="testContent"></div>
+            <div id="resultContent" class="result-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {num:1,question:"C# Windows Forms uygulamasında bir butonun tıklanması olayını yakalamak için hangi event kullanılır?",options:["OnClick","btnSayac_Click","MouseClick","FormClick","ButtonPressed"],correct:1,explanation:"Windows Forms'ta buton tıklaması olayı 'Click' event handler'ı ile yakalanır."},
+            {num:2,question:"Aşağıdaki kodda Form yüklendiğinde çalışan event hangisidir?",options:["Form1_Click","Form1_Load","Form1_Initialize","Form1_Startup","Form1_Begin"],correct:1,explanation:"Form yüklendiğinde çalışan event 'Form_Load' event handler'ıdır."},
+            {num:3,question:"MessageBox.Show() hangi amaçla kullanılır?",options:["Konsolda mesaj yazmak için","Kullanıcıya uyarı, hata veya bilgi mesajı göstermek için","Dosya açmak için","Ağ bağlantısı sağlamak için","Veritabanına bağlanmak için"],correct:1,explanation:"MessageBox.Show() kullanıcıya dialog kutusu şeklinde mesaj göstermek için kullanılır."},
+            {num:4,question:"TextBox'tan okunan verinin integer'e dönüştürülmesi için aşağıdakilerden hangisi kullanılır?",options:["txtSayi.ToInt32()","int.Parse(txtSayi.Text)","Convert.ToInt32(txtSayi.Text)","txtSayi.ConvertToInt()","txtSayi.Integer()"],correct:2,explanation:"Convert.ToInt32() veya int.Parse() kullanılır."},
+            {num:5,question:"Bir kontrolün ekranda görünüp görünmemesini sağlayan özellik hangisidir?",options:["Enabled","Visible","Display","Show","Opacity"],correct:1,explanation:"Visible özelliği bir kontrolün görünürlüğünü kontrol eder."},
+            {num:6,question:"Bir butonun tıklanabilir olup olmamasını kontrol eden özellik hangisidir?",options:["Visible","Enabled","Active","CanClick","Clickable"],correct:1,explanation:"Enabled özelliği tıklanabilirliği kontrol eder."},
+            {num:7,question:"Bir form kapatıldığında çağrılan event hangisidir?",options:["Form1_Unload","Form1_Closing","Form1_Close","Form1_Exit","Form1_Terminate"],correct:1,explanation:"Form_Closing event'i kapatılmak üzere olduğunda çalışır."},
+            {num:8,question:"DialogResult ne işe yarar?",options:["Form rengini değiştirir","Kullanıcının cevabına göre işlem yapar","Veritabanında veri saklar","Dosyaları kaydeder","Formun boyutunu değiştirir"],correct:1,explanation:"DialogResult kullanıcının seçimine göre karar alınmasını sağlar."},
+            {num:9,question:"Yeni bir Form açmak için aşağıdakilerden hangisi kullanılır?",options:["Form2 f = new Form1();","Form2 f = new Form2(); f.Show();","Form2();","Form2.Create();","new Form2().Open();"],correct:1,explanation:"new ile Form oluşturulur ve Show() metodu çağrılır."},
+            {num:10,question:"Form arka plan rengini mavi (Azure) yapmak için hangi kod kullanılır?",options:["this.BackColor = 'Blue';","this.BackColor = Color.Azure;","this.Color = Azure;","this.Background = Color.Blue;","setBackColor();"],correct:1,explanation:"BackColor özelliği ile arka plan rengi ayarlanır."},
+            {num:11,question:"TextBox'taki yazıyı Label'e yazmak için hangisi doğru?",options:["label1.String = txtText.Value;","label1.Text = txtText.Text;","label1.Content = txtText.Content;","label1.Value = txtText.String;","label1.Display();"],correct:1,explanation:"Text özelliği ile metin gösterilir."},
+            {num:12,question:"Bir sayının çift mi olduğunu kontrol etmek için hangisi kullanılır?",options:["if (sayi / 2 == 0)","if (sayi % 2 == 0)","if (sayi & 2 == 0)","if (sayi | 2 == 0)","if (sayi << 2 == 0)"],correct:1,explanation:"Modulo (%) operatörü kalanı verir."},
+            {num:13,question:"ToString() metodu ne yapar?",options:["Stringi integer'e çevirir","Integer'ı string'e çevirir","Stringi temizler","Stringi tersine çevirir","Stringin uzunluğunu verir"],correct:1,explanation:"ToString() numeric değerleri string'e çevirir."},
+            {num:14,question:"Clear() metodu ne işlev görür?",options:["Kontrolü siler","Uygulamayı kapatır","TextBox'ı boşaltır","Arka plan rengini değiştirir","Kontrol hides"],correct:2,explanation:"Clear() metodu TextBox içeriğini temizler."},
+            {num:15,question:"Windows Forms'ta kontrollerin temel sınıfı hangisidir?",options:["Control","Component","Object","Form","Widget"],correct:0,explanation:"Tüm kontroller Control sınıfından marasa alırlar."},
+            {num:16,question:"Form kapatıldıktan sonra çalışan event hangisidir?",options:["Form1_Closing","Form1_Closed","Form1_Unload","Form1_Exit","Form1_Terminate"],correct:1,explanation:"Form_Closed event'i tamamen kapatıldıktan sonra çalışır."},
+            {num:17,question:"Application.Exit() çağrıldığında ne olur?",options:["Sadece Form kapatılır","Mesaj gösterilir","Tüm uygulama sonlanır","TextBox silinir","Renk değişir"],correct:2,explanation:"Application.Exit() tüm uygulamayı sonlandırır."},
+            {num:18,question:"Kaç form nesnesi oluşturulmuştur?",options:["1","2","3","4","Hiçbiri"],correct:1,explanation:"2 form nesnesi oluşturulmuştur."},
+            {num:19,question:"Font özelliğini değiştirmek için hangisi kullanılır?",options:["this.Font = 'Arial';","this.Font = new Font('Arial', 12);","this.SetFont();","this.FontStyle = Arial;","Font();"],correct:1,explanation:"new Font() constructor'ı kullanılır."},
+            {num:20,question:"Form Load event'ti hangi işlem yapılmalıdır?",options:["Click","Başlangıç değerleri ayarlanabilir","TextBox silinir","Activated","Initialize"],correct:1,explanation:"Form_Load'da başlangıç değerleri ayarlanır."},
+            {num:21,question:"TextBox'taki metin .Text ile mi okunur?",options:["Evet","Hayır","Kısmen","Özel metod lazım","Bağlıdır"],correct:0,explanation:"TextBox'taki metin .Text özelliği ile okunur."},
+            {num:22,question:"Label'de metin göstermek için hangisi kullanılır?",options:["label.Caption","label.Title","label.Text","label.Content","label.Data"],correct:2,explanation:"Label.Text özelliği kullanılır."},
+            {num:23,question:"TextBox'ı temizlemek için hangisi kullanılır?",options:["Delete()","Clear()","Erase()","Reset()","Remove()"],correct:1,explanation:"Clear() metodu TextBox'ı temizler."},
+            {num:24,question:"Label arka plan rengi hangisiyle değiştirilir?",options:["label.Color","label.Background","label.BackColor","label.BgColor","label.FillColor"],correct:2,explanation:"BackColor özelliği arka plan rengini değiştirir."},
+            {num:25,question:"TextBox yazı rengi hangisiyle değiştirilir?",options:["TextColor","FontColor","ForeColor","TextColor","Color"],correct:2,explanation:"ForeColor özelliği yazı rengini değiştirir."},
+            {num:26,question:"Button yazısı hangisiyle değiştirilir?",options:["Title","Name","Text","Label","Caption"],correct:2,explanation:"Button.Text özelliği button yazısını değiştirir."},
+            {num:27,question:"Button gizlemek için hangisi kullanılır?",options:["Hide()","Visible = false","Display = false","Show = false","Active = false"],correct:1,explanation:"Visible = false button'u gizler."},
+            {num:28,question:"Button genişliği hangisiyle ayarlanır?",options:["Size","Width","Length","Dimension","Scale"],correct:1,explanation:"Width özelliği button genişliğini ayarlar."},
+            {num:29,question:"Button güncellemesini göstermek için hangisi kullanılır?",options:["Update()","Refresh()","Redraw()","Paint()","Invalidate()"],correct:1,explanation:"Refresh() metodu button'u günceller."},
+            {num:30,question:"Button'a ToolTip eklemek için hangisi kullanılır?",options:["Hint","Help","ToolTip","Info","Description"],correct:2,explanation:"ToolTip kontrol ile ToolTip eklenir."},
+            {num:31,question:"Form başlık çubuğu hangisiyle ayarlanır?",options:["Title","Caption","Text","Name","Header"],correct:2,explanation:"Form.Text özelliği başlık çubuğunu ayarlar."},
+            {num:32,question:"Form boyutu hangisiyle ayarlanır?",options:["Dimension","Bounds","Size","Area","Geometry"],correct:2,explanation:"Size özelliği form boyutunu ayarlar."},
+            {num:33,question:"Form maksimize etmek için hangisi yapılır?",options:["Maximize()","FullScreen()","WindowState = FormWindowState.Maximized;","Expand()","ToFront()"],correct:2,explanation:"WindowState özelliği form durumunu ayarlar."},
+            {num:34,question:"Form minimize etmek için hangisi yapılır?",options:["WindowState = FormWindowState.Minimized;","Minimize()","Collapse()","Hide()","Compress()"],correct:0,explanation:"WindowState = FormWindowState.Minimized; form'u minimize eder."},
+            {num:35,question:"Form merkez ekrana konumlandırma hangisiyle yapılır?",options:["CenterScreen()","StartPosition = FormStartPosition.CenterScreen;","Center()","Middle()","Align()"],correct:1,explanation:"StartPosition özelliği form konumunu ayarlar."},
+            {num:36,question:"Form kapalı tutmak için hangisi yapılır?",options:["Locked = true","Enabled = false","FormBorderStyle = None","TopMost = true","Modal = true"],correct:1,explanation:"Enabled = false form'u kapalı tutar."},
+            {num:37,question:"Form modal açmak için hangisi kullanılır?",options:["Show()","ShowDialog()","Display()","Open()","ShowModal()"],correct:1,explanation:"ShowDialog() method form'u modal açar."},
+            {num:38,question:"Form üstte kalacak şekilde ayarlamak için hangisi kullanılır?",options:["Floating = true","AlwaysOnTop = true","TopMost = true","Front = true","Above = true"],correct:2,explanation:"TopMost = true form'u üstte tutar."},
+            {num:39,question:"Form maksimize butonu hangisiyle kontrol edilir?",options:["MaxButton =true","MaximizeButton = true","MaximizeBox = true","AllowMaximize = true","ShowMaxButton = true"],correct:2,explanation:"MaximizeBox özelliği maksimize butonunu kontrol eder."},
+            {num:40,question:"Form kapatma butonunu kaldırmak için hangisi yapılır?",options:["ControlBox = false","ShowCloseButton = false","CloseButton = false","AllowClose = false","Closable = false"],correct:0,explanation:"ControlBox = false kapatma butonunu kaldırır."},
+            {num:41,question:"Mouse basıldığında hangi event tetiklenir?",options:["MouseClick","MouseDown","MouseEnter","MouseMove","MouseApproach"],correct:1,explanation:"MouseDown event'i mouse basıldığında tetiklenir."},
+            {num:42,question:"Mouse çekildiğinde hangi event tetiklenir?",options:["MouseClick","MouseRelease","MouseUp","MouseOut","MouseLeave"],correct:2,explanation:"MouseUp event'i mouse çekildiğinde tetiklenir."},
+            {num:43,question:"Mouse kontrol üzerine geldiğinde hangi event tetiklenir?",options:["MouseHover","MouseEnter","MouseOver","MouseInside","MouseApproach"],correct:1,explanation:"MouseEnter event'i mouse üzerine geldiğinde tetiklenir."},
+            {num:44,question:"Mouse kontrol'den çekildiğinde hangi event tetiklenir?",options:["MouseExit","MouseLeave","MouseOut","MouseAway","MouseRelease"],correct:1,explanation:"MouseLeave event'i mouse çekildiğinde tetiklenir."},
+            {num:45,question:"TextBox odak aldığında hangi event tetiklenir?",options:["TextFocus","Focus","Enter","Selected","Focused"],correct:2,explanation:"Enter event'i TextBox odak aldığında tetiklenir."},
+            {num:46,question:"TextBox odak kaybettiğinde hangi event tetiklenir?",options:["Blur","Unfocus","Leave","Lost","Leaving"],correct:2,explanation:"Leave event'i TextBox odak kaybettiğinde tetiklenir."},
+            {num:47,question:"Tuşa basıldığında hangi event tetiklenir?",options:["KeyPressed","KeyDown","KeyClick","KeyStroke","KeyPress"],correct:1,explanation:"KeyDown event'i tuşa basıldığında tetiklenir."},
+            {num:48,question:"Karakter gönderildiğinde hangi event tetiklenir?",options:["KeyDown","KeyPress","KeyChar","KeyInput","KeyCode"],correct:1,explanation:"KeyPress event'i karakter gönderildiğinde tetiklenir."},
+            {num:49,question:"Kontrol boyutu değiştiğinde hangi event tetiklenir?",options:["Resize","SizeChange","Resized","DimensionChange","LayoutChange"],correct:0,explanation:"Resize event'i kontrol boyutu değiştiğinde tetiklenir."},
+            {num:50,question:"TextBox metni değiştiğinde hangi event tetiklenir?",options:["TextChange","TextChanged","ValueChanged","ContentChange","StringChange"],correct:1,explanation:"TextChanged event'i TextBox metni değiştiğinde tetiklenir."},
+            {num:51,question:"String uzunluğu hangisiyle elde edilir?",options:["Size","Count","Length","Len","Characters"],correct:2,explanation:"Length özelliği string uzunluğunu verir."},
+            {num:52,question:"String karakterine hangisiyle ulaşılır?",options:["GetChar()","Get()","string[i]","Char()","At()"],correct:2,explanation:"String indeks ile karakterine ulaşılır: string[0]"},
+            {num:53,question:"String küçük harfe çevirmek için hangisi kullanılır?",options:["ToSmall()","ToLower()","LowerCase()","Lower()","MakeLower()"],correct:1,explanation:"ToLower() metodu string'i küçük harfe çevirir."},
+            {num:54,question:"String büyük harfe çevirmek için hangisi kullanılır?",options:["ToCapital()","ToUpper()","UpperCase()","Upper()","MakeUpper()"],correct:1,explanation:"ToUpper() metodu string'i büyük harfe çevirir."},
+            {num:55,question:"String başında-sonunda boşluk kaldırmak için hangisi kullanılır?",options:["Strip()","RemoveSpaces()","Trim()","Clean()","DeleteSpaces()"],correct:2,explanation:"Trim() metodu başında-sonunda boşlukları kaldırır."},
+            {num:56,question:"String'in bölümünü almak için hangisi kullanılır?",options:["GetPart()","Section()","Substring()","Mid()","Extract()"],correct:2,explanation:"Substring() metodu string bölümü alır."},
+            {num:57,question:"String'de metin arayıp konumunu bulmak için hangisi kullanılır?",options:["Find()","Search()","IndexOf()","Locate()","Position()"],correct:2,explanation:"IndexOf() metodu metin konumunu bulur."},
+            {num:58,question:"String'de metni değiştirmek için hangisi kullanılır?",options:["Change()","Swap()","Replace()","Substitute()","Update()"],correct:2,explanation:"Replace() metodu metin değiştirir."},
+            {num:59,question:"String'leri birleştirmek için hangisi kullanılır?",options:["&","+","|","concatenate()","~"],correct:1,explanation:"+ operatörü stringler'i birleştirir."},
+            {num:60,question:"Double'ı string'e çevirmek için hangisi kullanılır?",options:["Convert()","ToString()","Convert.ToString()","AsString()","(string)"],correct:1,explanation:"ToString() metodu double'ı string'e çevirir."},
+            {num:61,question:"String'i double'a çevirmek için hangisi kullanılır?",options:["ToDouble()","double.Parse()","Convert.ToDouble()","AsDouble()","(double)"],correct:2,explanation:"Convert.ToDouble() string'i double'a çevirir."},
+            {num:62,question:"String boş mu kontrol etmek için hangisi kullanılır?",options:["string == ''","string.IsEmpty()","string.Length == 0","string == null","Hepsi"],correct:4,explanation:"Birden fazla yol ile kontrol edilebilir."},
+            {num:63,question:"String karakter sayısını bulmak için hangisi kullanılır?",options:["Count()","CountOf()","Frequency()","Count() LINQ","Contains()"],correct:3,explanation:"LINQ Count() karakter sayısını bulur."},
+            {num:64,question:"String'i ayırıp diziye çevirmek için hangisi kullanılır?",options:["Break()","Divide()","Split()","Separate()","Parse()"],correct:2,explanation:"Split() metodu string'i ayırır."},
+            {num:65,question:"Sayının mutlak değerini almak için hangisi kullanılır?",options:["Absolute()","Abs()","GetAbsolute()","MakeAbsolute()","Abs()"],correct:1,explanation:"Math.Abs() sayının mutlak değerini alır."},
+            {num:66,question:"Formdaki tüm kontroller için hangisi kullanılır?",options:["for","foreach (Control c in Controls)","for loop","while loop","do-while"],correct:1,explanation:"foreach ile tüm kontroller işlenir."},
+            {num:67,question:"Kontol ada göre bulmak için hangisi kullanılır?",options:["FindControl()","GetControl()","SearchControl()","Controls.Find()","GetControlByName()"],correct:3,explanation:"Controls.Find() kontrol ada göre bulur."},
+            {num:68,question:"Kontrolün türünü öğrenmek için hangisi kullanılır?",options:["Type","GetType()","typeof()","Class","ClassName()"],correct:1,explanation:"GetType() kontrolün türünü verir."},
+            {num:69,question:"Parent kontrol'e ulaşmak için hangisi kullanılır?",options:["Owner","Parent","Root","Container","Father"],correct:1,explanation:"Parent özelliği üst kontrol'e ulaşır."},
+            {num:70,question:"Bellek tasarrufu sağlamak için hangisi kullanılır?",options:["Pooling","Lazy loading","Virtual scrolling","Pooling+Dispose","Hepsi"],correct:4,explanation:"Birden fazla teknik bellek tasarrufu sağlar."},
+            {num:71,question:"TabControl'e sayfa eklemek için hangisi kullanılır?",options:["AddTab()","Pages.Add()","TabPages.Add()","CreateTab()","Insert()"],correct:2,explanation:"TabPages.Add() TabControl'e sayfa ekler."},
+            {num:72,question:"ListBox'a öğe eklemek için hangisi kullanılır?",options:["Add()","AddItem()","Items.Add()","Insert()","Append()"],correct:2,explanation:"Items.Add() ListBox'a öğe ekler."},
+            {num:73,question:"ComboBox seçilen öğeyi elde etmek için hangisi kullanılır?",options:["Value","Selected","SelectedItem","SelectedText","GetValue()"],correct:2,explanation:"SelectedItem seçilen öğeyi verir."},
+            {num:74,question:"PictureBox'ta resim yüklemek için hangisi kullanılır?",options:["Url = ''","LoadImage()","Image = Image.FromFile()","Source = ''","Picture = ''"],correct:2,explanation:"Image.FromFile() resim yükler."},
+            {num:75,question:"ProgressBar güncellemek için hangisi yapılır?",options:["Value = 50","SetProgress(50)","Update(50)","Progress = 50","Set(50)"],correct:0,explanation:"Value özelliği ProgressBar'ı günceller."},
+            {num:76,question:"Dosya açma diyalog'u hangisidir?",options:["SaveFileDialog","OpenFileDialog","FileDialog","BrowseDialog","OpenDialog"],correct:1,explanation:"OpenFileDialog dosya açar."},
+            {num:77,question:"Dosya kaydetme dialog'u hangisidir?",options:["OpenFileDialog","SaveFileDialog","OutputDialog","ExportDialog","StoreDialog"],correct:1,explanation:"SaveFileDialog dosya kaydeder."},
+            {num:78,question:"Renk seçme dialog'u hangisidir?",options:["ColorDialog","SelectColorDialog","PaletteDialog","ColorPickerDialog","ColorSelectionDialog"],correct:0,explanation:"ColorDialog renk seçmeye yarar."},
+            {num:79,question:"Font seçme dialog'u hangisidir?",options:["FontDialog","SelectFontDialog","TextStyleDialog","FontPickerDialog","FontSelectionDialog"],correct:0,explanation:"FontDialog font seçmeye yarar."},
+            {num:80,question:"Klasör seçme dialog'u hangisidir?",options:["FolderDialog","FolderBrowserDialog","DirectoryDialog","PathDialog","BrowseFolderDialog"],correct:1,explanation:"FolderBrowserDialog klasör seçer."},
+            {num:81,question:"Evet seçilirse ne döndürülür?",options:["Ok","Yes","True","Accept","Affirm"],correct:1,explanation:"DialogResult.Yes döndürülür."},
+            {num:82,question:"Tamam seçilirse ne döndürülür?",options:["Yes","Ok","Accept","True","Confirm"],correct:1,explanation:"DialogResult.Ok döndürülür."},
+            {num:83,question:"Ok+Cancel butonları hangisiyle gösterilir?",options:["Yes","OkCancel","YesNoCancel","Ok","Cancel"],correct:1,explanation:"MessageBoxButtons.OkCancel kullanılır."},
+            {num:84,question:"Uyarı ikonu hangisi ile gösterilir?",options:["Information","Warning","Error","Question","Asterisk"],correct:1,explanation:"MessageBoxIcon.Warning uyarı ikonu gösterir."},
+            {num:85,question:"Soru ikonu hangisi ile gösterilir?",options:["Question","Information","Help","Asterisk","Exclamation"],correct:0,explanation:"MessageBoxIcon.Question soru ikonu gösterir."},
+            {num:86,question:"Modulo (%) operatörü ne verir?",options:["Bölüm","Kalan","Çarpım","Fark","Toplam"],correct:1,explanation:"Modulo kalanı verir."},
+            {num:87,question:"Üs alma hangisiyle yapılır?",options:["**","^","Math.Pow()","Math.Power()","pow()"],correct:2,explanation:"Math.Pow() üs almaya yarar."},
+            {num:88,question:"Artırma operatörü (++) ne yapar?",options:["10 artırır","2 artırır","1 artırır","Çarpar","Sıfırlar"],correct:2,explanation:"++ sayıyı 1 artırır."},
+            {num:89,question:"Azaltma operatörü (--) ne yapar?",options:["10 azaltır","2 azaltır","1 azaltır","Böler","Sıfırlar"],correct:2,explanation:"-- sayıyı 1 azaltır."},
+            {num:90,question:"Bileşik atama += ne yapar?",options:["a = a + b","a = a - b","a = a * b","a = a / b","a = a % b"],correct:0,explanation:"+= a = a + b anlamına gelir."},
+            {num:91,question:"int maksimum değeri hangisidir?",options:["2^31 - 1","2^32 - 1","2^31","2^16 - 1","999999999"],correct:0,explanation:"int maksimum değeri 2147483647."},
+            {num:92,question:"long kaç bayt?",options:["2","4","8","16","32"],correct:2,explanation:"long 8 bayt (64-bit)."},
+            {num:93,question:"bool ne değerler alabilir?",options:["0 veya 1","true veya false","Evet veya Hayır","T veya F","doğru veya yanlış"],correct:1,explanation:"bool sadece true ya da false."},
+            {num:94,question:"decimal kaç basamağa hassas?",options:["2","5","28-29","10","15"],correct:2,explanation:"decimal 28-29 basamağa hassastır."},
+            {num:95,question:"C# hangi .NET sürümüyle çalışır?",options:["1.0","4.8","6.0","8.0","Hepsi"],correct:4,explanation:"Birden fazla .NET sürümü desteklenir."},
+            {num:96,question:"Array uzunluğunu almak hangisiyle yapılır?",options:["Count","Size","Length","Len","Max"],correct:2,explanation:"Length özelliği array uzunluğunu verir."},
+            {num:97,question:"Şartlı ifade hangisidir?",options:["if","while","for","foreach","switch"],correct:0,explanation:"if şartlı ifade yazılır."},
+            {num:98,question:"Döngü hangisidir?",options:["if","else","for","try","catch"],correct:2,explanation:"for döngü yazılır."},
+            {num:99,question:"Hata yakalaması hangisiyle yapılır?",options:["if","try-catch","while","for","foreach"],correct:1,explanation:"try-catch hata yakalar."},
+            {num:100,question:"Namespace ne amaçlatır?",options:["Renk değiştirme","Kod organizasyonu","Bellek yönetimi","Dosya okuma","Ağ bağlantısı"],correct:1,explanation:"Namespace kodları organize eder."}
+        ];
+
+        let currentQuestion = 0;
+        let answers = new Array(questions.length).fill(null);
+        let answered = false;
+
+        // Şıkları karıştır
+        function shuffleOptions() {
+            questions.forEach(q => {
+                const correctAnswer = q.options[q.correct];
+                const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+                q.correct = shuffled.indexOf(correctAnswer);
+                q.options = shuffled;
+            });
+        }
+
+        function init() {
+            shuffleOptions();
+            renderQuestion();
+            updateProgressBar();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestion];
+            const testContent = document.getElementById('testContent');
+            
+            let html = `
+                <div class="question-container active">
+                    <div class="question-number">Soru ${q.num}/${questions.length}</div>
+                    <div class="question-text">${q.question}</div>
+                    <div class="options">
+            `;
+
+            q.options.forEach((option, index) => {
+                const isSelected = answers[currentQuestion] === index;
+                const selectedClass = isSelected ? 'selected' : '';
+                
+                html += `
+                    <div class="option ${selectedClass}" onclick="selectOption(${index})">
+                        <label>
+                            <input type="radio" name="option" value="${index}" ${isSelected ? 'checked' : ''}>
+                            <span>${String.fromCharCode(65 + index)}. ${option}</span>
+                        </label>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                    <div class="feedback" id="feedback"></div>
+                    <div class="explanation" id="explanation"></div>
+                    <div class="buttons">
+                        <button class="btn-prev" id="btnPrev" onclick="previousQuestion()">← Önceki Soru</button>
+                        <button class="btn-next" id="btnNext" onclick="nextQuestion()">Sonraki Soru →</button>
+                    </div>
+                </div>
+            `;
+
+            testContent.innerHTML = html;
+            updateButtons();
+
+            // Show feedback if this question was already answered
+            if (answers[currentQuestion] !== null) {
+                showFeedback(answers[currentQuestion]);
+            }
+        }
+
+        function selectOption(index) {
+            answers[currentQuestion] = index;
+            answered = true;
+            
+            const opts = document.querySelectorAll('.option');
+            opts.forEach((opt, i) => {
+                opt.classList.remove('selected', 'correct', 'incorrect');
+                if (i === index) {
+                    opt.classList.add('selected');
+                }
+            });
+
+            showFeedback(index);
+            updateButtons();
+        }
+
+        function showFeedback(selectedIndex) {
+            const q = questions[currentQuestion];
+            const isCorrect = selectedIndex === q.correct;
+            const feedbackDiv = document.getElementById('feedback');
+            const explanationDiv = document.getElementById('explanation');
+            const opts = document.querySelectorAll('.option');
+
+            feedbackDiv.classList.add('show');
+            feedbackDiv.classList.remove('correct', 'incorrect');
+            explanationDiv.classList.add('show');
+
+            opts[q.correct].classList.add('correct');
+            if (selectedIndex !== q.correct) {
+                opts[selectedIndex].classList.add('incorrect');
+                feedbackDiv.classList.add('incorrect');
+                feedbackDiv.innerHTML = `❌ <strong>Yanlış Cevap!</strong> Doğru cevap: <strong>${String.fromCharCode(65 + q.correct)}. ${q.options[q.correct]}</strong>`;
+            } else {
+                feedbackDiv.classList.add('correct');
+                feedbackDiv.innerHTML = `✓ <strong>Doğru Cevap!</strong>`;
+            }
+
+            explanationDiv.innerHTML = `<strong>Açıklama:</strong> ${q.explanation}`;
+        }
+
+        function updateButtons() {
+            const btnPrev = document.getElementById('btnPrev');
+            const btnNext = document.getElementById('btnNext');
+            
+            if (btnPrev) {
+                btnPrev.disabled = currentQuestion === 0;
+            }
+            
+            if (btnNext) {
+                btnNext.disabled = answers[currentQuestion] === null;
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                renderQuestion();
+                updateProgressBar();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                renderQuestion();
+                updateProgressBar();
+            } else {
+                showResults();
+            }
+        }
+
+        function updateProgressBar() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.querySelector('.progress-fill').style.width = progress + '%';
+        }
+
+        function showResults() {
+            const correct = answers.filter((ans, idx) => ans === questions[idx].correct).length;
+            const percentage = Math.round((correct / questions.length) * 100);
+            const resultContent = document.getElementById('resultContent');
+            const testContent = document.getElementById('testContent');
+
+            testContent.style.display = 'none';
+            resultContent.classList.add('show');
+
+            let message = '';
+            if (percentage >= 90) {
+                message = '🎉 Harika! Çok başarılı!';
+            } else if (percentage >= 80) {
+                message = '👏 İyi bir sonuç!';
+            } else if (percentage >= 70) {
+                message = '✓ Geçer notu aldınız.';
+            } else if (percentage >= 60) {
+                message = '⚠️ Çalışmanız gerekiyor.';
+            } else {
+                message = '❌ Daha fazla çalışmanız gerekiyor.';
+            }
+
+            let detailsHtml = '<h3>Detaylı Sonuçlar:</h3>';
+            questions.forEach((q, idx) => {
+                const isCorrect = answers[idx] === q.correct;
+                const symbol = isCorrect ? '✓' : '✗';
+                detailsHtml += `
+                    <div class="detail-item">
+                        <div><strong>Soru ${q.num}:</strong> ${isCorrect ? '<span style="color:green;">Doğru</span>' : '<span style="color:red;">Yanlış</span>'}</div>
+                        <small>${q.question.substring(0, 60)}...</small>
+                    </div>
+                `;
+            });
+
+            resultContent.innerHTML = `
+                <h2>Sınav Sonuçları</h2>
+                <div class="result-score">${correct}/${questions.length}</div>
+                <div style="font-size: 24px; margin-bottom: 10px;">${percentage}%</div>
+                <div class="result-message">${message}</div>
+                <div class="result-details">
+                    ${detailsHtml}
+                </div>
+                <button class="btn-restart" onclick="restartTest()">Sınavı Tekrar Başlat</button>
+            `;
+        }
+
+        function restartTest() {
+            currentQuestion = 0;
+            answers = new Array(questions.length).fill(null);
+            answered = false;
+            document.getElementById('resultContent').classList.remove('show');
+            document.getElementById('testContent').style.display = 'block';
+            renderQuestion();
+            updateProgressBar();
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
